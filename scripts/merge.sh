@@ -2,8 +2,8 @@
 # Squash-merges a PR into main only when an agent review said "Ready" for its exact head and CI is green on it.
 # Usage: scripts/merge.sh <pr-number>
 # Refuses unless: base is main; head isn't main; no `needs-human` label; every CI check on the head
-# passed; and the newest verdict on the head from the repo's owner is `Verdict: Ready @ <40-char head sha>`
-# (the first line of a PR comment or review), so a later "Not ready" or "Ready with fixes" takes a Ready back.
+# passed; and the newest verdict from the repo's owner is `Verdict: Ready @ <40-char head sha>` (the
+# first line of a PR comment or review), so a later "Not ready" or "Ready with fixes" takes a Ready back.
 set -euo pipefail
 
 pr="${1:-}"
@@ -29,21 +29,22 @@ if jq -e '.labels[] | select(.name == "needs-human")' <<<"$info" >/dev/null; the
   refuse "labelled needs-human"
 fi
 
-# The newest verdict on this head. Only the owner's count: the repo is public, so anyone can comment.
-# First lines only, CRLF and trailing whitespace stripped.
-verdict="$(jq -r --arg sha "$head_sha" '
+# The owner's newest verdict must be the exact Ready line for this head. Only the owner's count: the repo is public,
+# so anyone can comment. Anything of theirs that opens like a verdict or a review ("**Not ready**" with a short sha,
+# "## Review of ...") counts as the newest one, so a loosely written takeback still takes a Ready back.
+verdict="$(jq -r '
   [(.comments[] | {at: .createdAt, by: .authorAssociation, body}),
-   (.reviews[] | {at: .submittedAt, by: .authorAssociation, body})]
-  | map(select(.by == "OWNER") | .line = ((.body // "") | split("\n")[0] // "" | sub("[[:space:]]+$"; "")))
-  | map(select((.line | startswith("Verdict: ")) and (.line | endswith(" @ " + $sha))))
+   (.reviews[] | select(.state | IN("DISMISSED", "PENDING") | not) | {at: .submittedAt, by: .authorAssociation, body})]
+  | map(select(.by == "OWNER") | .line = ((.body // "") | sub("^[[:space:]]+"; "") | split("\n")[0] // "" | sub("[[:space:]]+$"; "")))
+  | map(select(.line | test("^[^a-z0-9]*(verdict|not ready|ready with fixes|review of)\\b"; "i")))
   | sort_by(.at) | last | .line // ""' <<<"$info")"
-[ -n "$verdict" ] || refuse "no verdict for $head_sha"
-[ "$verdict" = "Verdict: Ready @ $head_sha" ] || refuse "the newest verdict is '$verdict'"
+[ -n "$verdict" ] || refuse "no verdict from the owner"
+[ "$verdict" = "Verdict: Ready @ $head_sha" ] || refuse "the newest verdict is '$verdict', not 'Verdict: Ready @ $head_sha'"
 
-# CI on this head: at least one check, and every one finished green (a commit status has .state instead).
+# CI on this head: at least one check, and each one's latest run finished green (a commit status has .state instead).
 red="$(jq -r '
   if (.statusCheckRollup | length) == 0 then "no CI check has reported"
-  else [.statusCheckRollup[]
+  else [.statusCheckRollup | group_by([.workflowName, (.name // .context)])[] | max_by(.startedAt // "")
     | {name: (.name // .context), result: (if .status and .status != "COMPLETED" then .status else (.conclusion // .state) end)}
     | select(.result | IN("SUCCESS", "SKIPPED", "NEUTRAL") | not) | "\(.name) is \(.result)"] | join(", ")
   end' <<<"$info")"
