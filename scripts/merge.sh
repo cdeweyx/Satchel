@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Squash-merges a PR into main only when an agent review said "Ready" for its exact head.
+# Squash-merges a PR into main only when an agent review said "Ready" for its exact head and CI is green on it.
 # Usage: scripts/merge.sh <pr-number>
-# Refuses unless: base is main; head isn't main; no `needs-human` label; and some PR
-# comment or review by the repo's owner has a first line exactly `Verdict: Ready @ <40-char head sha>`.
+# Refuses unless: base is main; head isn't main; no `needs-human` label; every CI check on the head
+# passed; and the newest verdict on the head from the repo's owner is `Verdict: Ready @ <40-char head sha>`
+# (the first line of a PR comment or review), so a later "Not ready" or "Ready with fixes" takes a Ready back.
 set -euo pipefail
 
 pr="${1:-}"
@@ -16,7 +17,7 @@ refuse() {
   exit 1
 }
 
-info="$(gh pr view "$pr" --json baseRefName,headRefName,headRefOid,labels,isCrossRepository)"
+info="$(gh pr view "$pr" --json baseRefName,headRefName,headRefOid,labels,isCrossRepository,comments,reviews,statusCheckRollup)"
 base="$(jq -r '.baseRefName' <<<"$info")"
 head_ref="$(jq -r '.headRefName' <<<"$info")"
 head_sha="$(jq -r '.headRefOid' <<<"$info")"
@@ -28,15 +29,25 @@ if jq -e '.labels[] | select(.name == "needs-human")' <<<"$info" >/dev/null; the
   refuse "labelled needs-human"
 fi
 
-# First line of every comment and review by the owner (the repo is public, so anyone can
-# comment), CRLF and trailing whitespace stripped.
-first_lines="$(gh pr view "$pr" --json comments,reviews --jq \
-  '[.comments[], .reviews[]] | .[] | select(.authorAssociation == "OWNER") | .body | split("\n")[0] | sub("\r$"; "") | sub("[[:space:]]+$"; "")')"
+# The newest verdict on this head. Only the owner's count: the repo is public, so anyone can comment.
+# First lines only, CRLF and trailing whitespace stripped.
+verdict="$(jq -r --arg sha "$head_sha" '
+  [(.comments[] | {at: .createdAt, by: .authorAssociation, body}),
+   (.reviews[] | {at: .submittedAt, by: .authorAssociation, body})]
+  | map(select(.by == "OWNER") | .line = ((.body // "") | split("\n")[0] // "" | sub("[[:space:]]+$"; "")))
+  | map(select((.line | startswith("Verdict: ")) and (.line | endswith(" @ " + $sha))))
+  | sort_by(.at) | last | .line // ""' <<<"$info")"
+[ -n "$verdict" ] || refuse "no verdict for $head_sha"
+[ "$verdict" = "Verdict: Ready @ $head_sha" ] || refuse "the newest verdict is '$verdict'"
 
-wanted="Verdict: Ready @ $head_sha"
-if ! grep -qxF -- "$wanted" <<<"$first_lines"; then
-  refuse "no Ready verdict for $head_sha"
-fi
+# CI on this head: at least one check, and every one finished green (a commit status has .state instead).
+red="$(jq -r '
+  if (.statusCheckRollup | length) == 0 then "no CI check has reported"
+  else [.statusCheckRollup[]
+    | {name: (.name // .context), result: (if .status and .status != "COMPLETED" then .status else (.conclusion // .state) end)}
+    | select(.result | IN("SUCCESS", "SKIPPED", "NEUTRAL") | not) | "\(.name) is \(.result)"] | join(", ")
+  end' <<<"$info")"
+[ -z "$red" ] || refuse "CI isn't green: $red"
 
 # No --delete-branch: gh then tries to check out main locally, which fails in a
 # worktree when main is checked out elsewhere. Delete the remote branch directly. A fork's

@@ -8,7 +8,7 @@ Mode: direct. No milestone branches. Every issue goes straight into `main` throu
 - Open one PR into `main` per issue. The body holds the implementer's status report, the tail of `npm run check` stamped with the full head sha, and `Fixes SAT-n`.
 - A PR that changes setup, usage, configuration or a command a user runs updates the README in the same PR.
 - An agent review (`pr-review`) posts one PR comment whose first line is exactly `Verdict: <Ready | Ready with fixes | Not ready> @ <head sha>`.
-- The lead merges with `scripts/merge.sh <pr>`. It squash-merges only when the base is `main`, the head isn't `main`, the PR has no `needs-human` label, and a comment or review by the repo's owner has a first line that is exactly `Verdict: Ready @ <full 40-char head sha>`. "Ready with fixes" and short shas never match. The user never merges.
+- The lead merges with `scripts/merge.sh <pr>`. It squash-merges only when the base is `main`, the head isn't `main`, the PR has no `needs-human` label, every CI check on the head passed, and the newest verdict on the head by the repo's owner is exactly `Verdict: Ready @ <full 40-char head sha>`. "Ready with fixes" and short shas never match. The user never merges.
 - Linear: opening the PR moves the issue to In Review; merging moves it to Done. A merge doesn't deploy, so when the change reaches the Worker, run `npm run deploy` in the same turn. Waiting on the user is "Waiting on Me".
 
 ## Check
@@ -17,7 +17,7 @@ Mode: direct. No milestone branches. Every issue goes straight into `main` throu
 npm run check   # shortcut/assert-template.py, wrangler types, tsc --noEmit, vitest run, scripts/check-manifest.mjs
 ```
 
-Offline and a few seconds long. The Stop hook in `.claude/settings.json` (`scripts/stop-check.sh`) runs it at the end of every turn and blocks on failure. Type regeneration is part of the check, so drift in `worker-configuration.d.ts` shows up in `git status`.
+Offline and a few seconds long. The Stop hook in `.claude/settings.json` (`scripts/stop-check.sh`) runs only `tsc --noEmit` when a turn ends and blocks on failure; it skips when `node_modules` is missing. Type regeneration is part of the check, so drift in `worker-configuration.d.ts` shows up in `git status`.
 
 ## Guardrails
 

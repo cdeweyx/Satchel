@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Claude Code Stop hook (.claude/settings.json): runs `npm run check` from this repo's
+# Claude Code Stop hook (.claude/settings.json): runs `tsc --noEmit` from this repo's
 # root and blocks the session (exit 2) with the tail of the output when it fails.
+# The tests run in `npm run check` before a PR and in CI, not at every turn's end.
 set -uo pipefail
 
 input="$(cat)"
@@ -17,12 +18,12 @@ if [ ! -d node_modules ]; then
   exit 0
 fi
 
-if output="$(npm run check 2>&1)"; then
+if output="$(npx --no-install tsc --noEmit 2>&1)"; then
   exit 0
 fi
 
 {
-  echo "stop-check: npm run check failed. Last lines:"
+  echo "stop-check: tsc --noEmit failed. Last lines:"
   printf '%s\n' "$output" | tail -n 40
 } >&2
 exit 2
