@@ -231,7 +231,7 @@ Each new row gets the article's preview image as its page body when the page has
 
 - **Property names:** edit `PROPS` in `src/config.ts` to match your database, then redeploy.
 - **Database and data source IDs:** set at deploy time from your secrets file, never in the repo.
-- **Tags:** Satchel reads the `Tags` options from your database, so add or rename options in Notion. Changes show up within about 10 minutes.
+- **Tags:** Satchel reads the `Tags` options from your database, so add or rename options in Notion. Changes show up within about 10 minutes. The tag meanings and examples in `PROMPT` (`src/claude.ts`) name this project's own 12 tags. If yours differ or you rename one, edit those lines, `test/fixtures/tags-12.json` and the matching tests, then redeploy.
 
 ## Develop
 

@@ -20,7 +20,7 @@ Plan: `docs/tech-plan.md` (decisions D-1 to D-17, appendix "Rules in full"). Bui
 ## Standing rules
 
 - Never print, log or commit a secret. Never `cat` the secrets file; grep only the keys you need into a file in one command.
-- Satchel doesn't retry Notion (D-10), so Notion being down fails visibly inside the response budget. A sync error returns 502 `notion_<code>` at once; a background failure logs `enrich_failed` and leaves the row as saved. Two exceptions, both on purpose: enrich (`src/enrich.ts`) re-patches once after a tag patch's `validation_error`, because the tag options changed under the cache (D-6); and `scripts/backfill.ts` waits out a 429, because it's a local batch run with no response budget.
+- Satchel doesn't retry Notion (D-10), so Notion being down fails visibly inside the response budget. A sync error returns 502 `notion_<code>` at once; a background failure logs `enrich_failed` (`body_failed` for the page body) and leaves the row as saved. Two exceptions, both on purpose: enrich (`src/enrich.ts`) re-patches once after a tag patch's `validation_error`, because the tag options changed under the cache (D-6); and `scripts/backfill.ts` waits out a 429, because it's a local batch run with no response budget.
 - No `nodejs_compat` in `wrangler.jsonc` (D-11).
 - Tests never hit the network. `test/network.ts` installs a catch-all that fails any unmocked request; mock with `network.use(http.post(url, resolver))`.
 - Notion: send `Notion-Version: 2026-03-11` (`NOTION_VERSION` in `src/config.ts`) and create pages under the data source, not the database.
@@ -38,10 +38,10 @@ Plan: `docs/tech-plan.md` (decisions D-1 to D-17, appendix "Rules in full"). Bui
 - A PR that changes setup, usage, configuration or a command a user runs updates the README in the same PR.
 - PR body: the implementer's status report, the tail of `npm run check` on the head sha, `Fixes SAT-n`.
 - An agent review posts `Verdict: <...> @ <head sha>`. Only the lead merges, with `scripts/merge.sh <pr>`. Nobody else merges.
-- Never rebase or force-push a shared branch. Never push a planted or real secret anywhere.
+- Never rebase or force-push; bring `main` in with `git merge`. Never push a planted or real secret anywhere.
 
 ## This is not evidence
 
 > **This is not evidence.** A claim in a PR body, commit message, or agent report ("green", "tested", "works", "should work", "verified"). A summary of output in place of the output. A check run on any sha but the head. A test that passes because this change touched it (a loosened assertion, an edited golden, a new mock of the thing under test). Type-checks or lint passing, offered as proof of behavior. No console errors, offered as proof a surface renders right. A screenshot of demo or seeded data when the criterion is about real data, or at a width or state the criterion didn't name.
 >
-> **This is.** The command and the tail of its output on the head sha. A named test that exercises the criterion (and for a bug fix, failed before the fix). A before-and-after number with the command that produced both. A screenshot or recording of the named state at the named width, with real data.
+> **This is.** The command and the tail of its output on the head sha. A named test, at the lowest layer that shows it, that exercises the criterion (and for a bug fix, failed before the fix). A before-and-after number with the command that produced both. A screenshot or recording of the named state at the named width, with real data.
