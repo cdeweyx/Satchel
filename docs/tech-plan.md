@@ -11,7 +11,7 @@ The Notion web clipper saves to whichever account the Chrome profile holds, and 
 - Cloudflare free plan: under 3 ms CPU a save against a 10 ms cap (L4 probe). Claude about $0.00012 a save (L2 probe).
 - Single user, two Chrome profiles, one iPhone. Forkable: no secret in git, property names in one module.
 - Agent-built; every milestone has a check the agent runs alone.
-- Design fixed: popup shows page title then Send to inbox / Mark as archived / Favorite (keys L / R / F), flashes "Saved ✓", closes. Shortcut: no menu, every phone save goes to Inbox (SAT-59), then notification. Brand precedes the extension.
+- Design fixed: popup shows page title then Send to inbox / Mark as archived / Favorite (keys L / R / F), shows the SAVED stamp, closes. Shortcut: no menu, every phone save goes to Inbox (SAT-59), then notification. Brand precedes the extension.
 - User calls: Notion down fails visibly, never retried. Re-save never re-runs Claude; latest status wins. All Chrome. Haiku 5.5. No new fields.
 
 ## 3. Scenarios
@@ -134,7 +134,7 @@ Stored URL: canonical, host lowercased, `m.` and `mobile.` dropped, `www.` as gi
 - D-11 Omit `nodejs_compat`; the SDK runs without it (L2 probe; L4 suggested it).
 - D-12 Vitest 5, `@cloudflare/vitest-plugin`, MSW catch-all, `waitOnExecutionContext` (L4 probe).
 - D-13 MV3 popup, options page and a service worker that owns the fetch, so closing the popup can't drop a save; red "!" badge on a failure after close.
-- D-14 Secrets via `wrangler secret bulk`, IDs as vars, gitleaks hook from M0 (L4).
+- D-14 Secrets via `scripts/deploy.sh` (`--secrets-file`) on every deploy, `secret bulk` for rotation only, IDs as vars, gitleaks hook from M0 (L4).
 - D-15 Property names in one module; Tags read live.
 - D-16 Media host list from L3; X, Instagram out.
 - D-17 Workers Logs on, one line per enrich outcome.

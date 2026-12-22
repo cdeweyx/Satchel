@@ -2,7 +2,7 @@
 
 Every good satchel carries a maker's mark pressed into the flap. Saving a link is pressing the stamp: one color, one impression, done.
 
-Source of truth: the [Final page](https://app.paper.design/file/01M6WXXRTZF9VAQA14M8AXNMZ1/p-3-0) in the Paper file "Satchel". Every value here was read off that board with Paper's computed styles. The extension takes them from `extension/tokens.css`, the only file under `extension/` that holds a hex value.
+Source of truth: the [Final page](https://app.paper.design/file/01M6WXXRTZF9VAQA14M8AXNMZ1/p-3-0) in the Paper file "Satchel". Every value here was read off that board with Paper's computed styles. The extension takes them from `extension/tokens.css`, the only file under `extension/` that holds a hex value, except the failure badge's red (`BADGE_RED` in `background.js`), which Chrome's badge API takes from script.
 
 ## Palette
 
@@ -81,7 +81,6 @@ The whole beat finishes in 600 ms. No toast, no checkmark.
 | `R` | Mark as archived |
 | `F` | Favorite. It's a follow-on: after `R`, a Favorite row slides in for 3 s. Any other key closes. |
 | `esc` | Close |
-| `?` | Show the keys |
 
 Keycaps sit at the right edge of each row: a 1 px `--satchel-rule` stroke, the letter in Plex Mono.
 
@@ -90,4 +89,4 @@ Keycaps sit at the right edge of each row: a 1 px `--satchel-rule` stroke, the l
 - American spelling everywhere, in docs and in the product: favorite, color, gray.
 - The follow-on row says just "Favorite". Never "Also favorite", never "favourite".
 - Labels are sentence case ("Send to inbox"). Saved page titles are Title Case.
-- An error keeps its row and swaps the label ("Couldn't save, try again"). The keycap outline turns ink. No red.
+- An error keeps its row and swaps the label ("Couldn't save, try again"). The keycap outline turns ink. No red in the popup; the toolbar's "!" badge is the one exception.

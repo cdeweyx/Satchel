@@ -1,5 +1,6 @@
 /* Satchel tokens: The Maker's Stamp. Source: brand/DESIGN.md and the Paper
-   "Final" page. The only place under extension/ that holds a hex value. */
+   "Final" page. The only place under extension/ that holds a hex value,
+   except the failure badge's red in background.js. */
 
 @font-face {
   font-family: "Hanken Grotesk";
