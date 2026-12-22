@@ -12,7 +12,7 @@ Plan: `docs/tech-plan.md` (decisions D-1 to D-17, appendix "Rules in full"). Bui
 
 ## Commands
 
-- `npm run check`: the Shortcut template assertion, `wrangler types`, `tsc --noEmit`, `vitest run`, the manifest check. Offline. Must pass before any PR, and the Stop hook runs it.
+- `npm run check`: the Shortcut template assertion, `wrangler types`, `tsc --noEmit`, `vitest run`, the manifest check. Offline. Must pass before any PR. The Stop hook runs only `tsc --noEmit`.
 - `npx wrangler dev`: local Worker on `http://localhost:8787`.
 - `npm run types`: regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` (commit it).
 - `npm run deploy`: the lead (any build lead, or the user's own session) runs it whenever `main` is green. Implementers don't deploy. See `docs/build/README.md`.
